@@ -14,6 +14,19 @@ DSH 工具按需加载插件（[`dsh-tool-registry`](../)）的**本地 ONNX 嵌
 | `local-minilm-multilingual` | `Xenova/paraphrase-multilingual-MiniLM-L12-v2` | 384 | mean | 464.8 MiB | **414.9 MiB** | Apache-2.0 |
 | `local-bge-m3` | `Xenova/bge-m3` | 1024 | cls | 2178.7 MiB | 见 Releases | MIT |
 
+### v0.8.0 资产 SHA-256
+
+内网机可对下载到的包做二次校验（防止 CDN 传输损坏）：
+
+```
+f836d8f7582af479900a23175fa68a2a79a4fbca0d26316e7c07b260d6a63beb  local-bge-small-zh.tar.gz
+47db7bf40a11dda3a4fc998bfe4655736a487ed181ac3495728d73e9fe8ea5e7  local-bge-base-zh.tar.gz
+0ca9edd16ef172e3e79fb594f8b1197bc0e495876ab17430c12f2e239a52316e  local-minilm-multilingual.tar.gz
+```
+
+> 注意：这些是 **tar.gz 包**的哈希，与包内模型文件的哈希是两回事。
+> 模型文件逐个的 SHA-256 在包内 `manifest.json` 里，安装脚本会逐个核对。
+
 全部是 **fp32**（未量化）。实测 q8/int8 量化会让检索 Top1 排序失真，不做分发。
 
 ## 安装
