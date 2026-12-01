@@ -1,0 +1,7 @@
+本仓库的脚本与文档以 MIT 许可发布（见 licenses/LICENSE-MIT-BGE.txt 同款条款）。
+
+仓库内的模型权重**不重新授权**，各自遵循其上游许可证：
+- BGE 系列（bge-small-zh-v1.5 / bge-base-zh-v1.5 / bge-m3）：MIT
+- paraphrase-multilingual-MiniLM-L12-v2：Apache-2.0
+
+完整文本见 licenses/ 目录。
