@@ -1,0 +1,6 @@
+{
+  "local-bge-base-zh": "onnx/model.onnx=83cbb94b2452f9793c07fb1d4b13fd95ac21790a87e333b28e81f5979f325f58",
+  "local-bge-m3": "onnx/model.onnx=fa5f57c4aa72de5401051e786e86ea05ffd406dd9b876a7c7c896f12afa6b4b4;onnx/model.onnx_data=8b3c6cec3c77f4212f0720e09ca775e01bc065444e981bc00a83b36d11d20ba4",
+  "local-bge-small-zh": "onnx/model.onnx=f6d099823ecf7e290203cc6b0732f09c0c6d37887c426d0eb7ab1cb82089c691",
+  "local-minilm-multilingual": "onnx/model.onnx=2edd577d2ddf9a513ea5172040171832be3e36b5a9387f6499753acd15a3f7e0"
+}

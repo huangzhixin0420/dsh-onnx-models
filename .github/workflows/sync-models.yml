@@ -1,0 +1,88 @@
+name: 同步模型分发资产
+
+# 监听上游 Xenova 仓库的关键文件变化（sha256 指纹），
+# 变了才重新抓取 → 校验 → 打包 → 发 Release。
+# 静态模型资产没有「上游版本号」，所以用关键文件的 sha256 指纹判定。
+#
+# 触发方式：
+#   gh workflow run sync-models.yml            # 手动全量
+#   gh workflow run sync-models.yml -f model=bge-small-zh-v1.5
+#   gh api repos/{owner}/{repo}/dispatches -f event_type=sync-models   # 外部触发
+
+on:
+  repository_dispatch:
+    types: [sync-models]
+  workflow_dispatch:
+    inputs:
+      model:
+        description: '只同步指定 model（留空 = 全部）'
+        required: false
+        default: ''
+      force:
+        description: '强制重打（忽略指纹）'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 检查上游指纹（没变就跳过重打）
+        id: fingerprint
+        env:
+          FORCE: ${{ inputs.force }}
+        run: |
+          set +e
+          python3 scripts/check-upstream.py --json > fingerprint.json
+          status=$?
+          set -e
+          cat fingerprint.json
+          if [ "$FORCE" != "true" ] && [ "$status" -eq 0 ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "上游无变化，跳过重打"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 抓取并打包
+        if: steps.fingerprint.outputs.changed == 'true'
+        env:
+          HF_ENDPOINT: https://hf-mirror.com
+        run: |
+          if [ -n "${{ inputs.model }}" ]; then
+            python3 scripts/fetch-models.py --model "${{ inputs.model }}"
+          else
+            python3 scripts/fetch-models.py --all
+          fi
+          python3 scripts/check-upstream.py --update
+
+      - name: 发 Release
+        if: steps.fingerprint.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: v0.8.0
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          : > dist/SHA256SUMS
+          for f in dist/*.tar.gz; do
+            sha256sum "$f" >> dist/SHA256SUMS
+          done
+          gh release upload "$TAG" dist/*.tar.gz dist/SHA256SUMS --clobber
+          echo "已更新 Release $TAG"
+
+      - name: 提交指纹变更
+        if: steps.fingerprint.outputs.changed == 'true'
+        run: |
+          git add upstream-fingerprints.json
+          git diff --cached --quiet || git commit -m "chore: 更新上游模型指纹"
+          git push
