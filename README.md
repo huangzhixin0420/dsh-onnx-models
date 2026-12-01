@@ -12,16 +12,20 @@ DSH 工具按需加载插件（[`dsh-tool-registry`](../)）的**本地 ONNX 嵌
 | `local-bge-small-zh` | `Xenova/bge-small-zh-v1.5` | 512 | cls | 91.0 MiB | **52.9 MiB** | MIT |
 | `local-bge-base-zh` | `Xenova/bge-base-zh-v1.5` | 768 | cls | 388.6 MiB | **226.0 MiB** | MIT |
 | `local-minilm-multilingual` | `Xenova/paraphrase-multilingual-MiniLM-L12-v2` | 384 | mean | 464.8 MiB | **414.9 MiB** | Apache-2.0 |
-| `local-bge-m3` | `Xenova/bge-m3` | 1024 | cls | 2178.7 MiB | **1.24 GiB**（单独 Release） | MIT |
+| `local-bge-m3` | `Xenova/bge-m3` | 1024 | cls | 2178.7 MiB | **1.24 GiB** | MIT |
 
 ### Release 分布
 
 | Release | 资产 |
 |---|---|
-| `v0.8.0` | `local-bge-small-zh.tar.gz` (52.9 MiB) · `local-bge-base-zh.tar.gz` (226.0 MiB) · `local-minilm-multilingual.tar.gz` (414.9 MiB) |
-| `v0.8.0-bge-m3` | `local-bge-m3.tar.gz` (1.24 GiB) |
+| `v0.8.0` | `local-bge-small-zh.tar.gz` (52.9 MiB) · `local-bge-base-zh.tar.gz` (226.0 MiB) · `local-minilm-multilingual.tar.gz` (414.9 MiB) · `local-bge-m3.tar.gz` (1.24 GiB) |
 
-bge-m3 单独一个 Release：原始权重 2.27 GB，跟小模型放一起会拖慢小模型的下载。
+**一个 tag = 一套完整资产集。** 插件按 `<base>/<presetId>.tar.gz` 单直链取包，
+所以资产必须都在同一个 tag 里——分散在多个 tag 会 404。
+Release 资产各自独立下载，bge-m3 的 1.24 GiB 不会拖慢小模型。
+
+> `v0.8.0-bge-m3` 这个历史 tag 保留着同一份 bge-m3 资产（哈希一致），
+> 但**不要再用**——插件的镜像源只指向一个 tag。
 
 ### v0.8.0 资产 SHA-256
 
@@ -31,7 +35,7 @@ bge-m3 单独一个 Release：原始权重 2.27 GB，跟小模型放一起会拖
 f836d8f7582af479900a23175fa68a2a79a4fbca0d26316e7c07b260d6a63beb  local-bge-small-zh.tar.gz
 47db7bf40a11dda3a4fc998bfe4655736a487ed181ac3495728d73e9fe8ea5e7  local-bge-base-zh.tar.gz
 0ca9edd16ef172e3e79fb594f8b1197bc0e495876ab17430c12f2e239a52316e  local-minilm-multilingual.tar.gz
-a5edc4111890fcac2930dc51148495bbd37ee3418b36abb9248070972c8a8f89  local-bge-m3.tar.gz   （v0.8.0-bge-m3）
+a5edc4111890fcac2930dc51148495bbd37ee3418b36abb9248070972c8a8f89  local-bge-m3.tar.gz
 ```
 
 > 注意：这些是 **tar.gz 包**的哈希，与包内模型文件的哈希是两回事。
@@ -97,7 +101,10 @@ https://github.com/huangzhixin0420/dsh-onnx-models/releases/download/v0.8.0
 插件会下 `<presetId>.tar.gz`、解包、逐文件核对 SHA-256，然后原子发布到
 `<模型根目录>/<target>`。断点续传走 HTTP Range。
 
-⚠️ **bge-m3 在单独的 Release**（`v0.8.0-bge-m3`），要用它得把地址换成那一档。
+四个模型的资产都在 `v0.8.0` 里，镜像地址统一用那一档。
+
+> 插件 0.8.4 起：镜像返回 404 时会自动回退到 Hugging Face 官方源，
+> 镜像缺某个资产不会导致完全不可用。
 
 ## 仓库维护
 
