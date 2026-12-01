@@ -12,7 +12,16 @@ DSH 工具按需加载插件（[`dsh-tool-registry`](../)）的**本地 ONNX 嵌
 | `local-bge-small-zh` | `Xenova/bge-small-zh-v1.5` | 512 | cls | 91.0 MiB | **52.9 MiB** | MIT |
 | `local-bge-base-zh` | `Xenova/bge-base-zh-v1.5` | 768 | cls | 388.6 MiB | **226.0 MiB** | MIT |
 | `local-minilm-multilingual` | `Xenova/paraphrase-multilingual-MiniLM-L12-v2` | 384 | mean | 464.8 MiB | **414.9 MiB** | Apache-2.0 |
-| `local-bge-m3` | `Xenova/bge-m3` | 1024 | cls | 2178.7 MiB | 见 Releases | MIT |
+| `local-bge-m3` | `Xenova/bge-m3` | 1024 | cls | 2178.7 MiB | **1.24 GiB**（单独 Release） | MIT |
+
+### Release 分布
+
+| Release | 资产 |
+|---|---|
+| `v0.8.0` | `local-bge-small-zh.tar.gz` (52.9 MiB) · `local-bge-base-zh.tar.gz` (226.0 MiB) · `local-minilm-multilingual.tar.gz` (414.9 MiB) |
+| `v0.8.0-bge-m3` | `local-bge-m3.tar.gz` (1.24 GiB) |
+
+bge-m3 单独一个 Release：原始权重 2.27 GB，跟小模型放一起会拖慢小模型的下载。
 
 ### v0.8.0 资产 SHA-256
 
@@ -22,6 +31,7 @@ DSH 工具按需加载插件（[`dsh-tool-registry`](../)）的**本地 ONNX 嵌
 f836d8f7582af479900a23175fa68a2a79a4fbca0d26316e7c07b260d6a63beb  local-bge-small-zh.tar.gz
 47db7bf40a11dda3a4fc998bfe4655736a487ed181ac3495728d73e9fe8ea5e7  local-bge-base-zh.tar.gz
 0ca9edd16ef172e3e79fb594f8b1197bc0e495876ab17430c12f2e239a52316e  local-minilm-multilingual.tar.gz
+a5edc4111890fcac2930dc51148495bbd37ee3418b36abb9248070972c8a8f89  local-bge-m3.tar.gz   （v0.8.0-bge-m3）
 ```
 
 > 注意：这些是 **tar.gz 包**的哈希，与包内模型文件的哈希是两回事。
@@ -75,6 +85,19 @@ LICENSE                许可证全文
 
 插件会自己装推理运行时（`@huggingface/transformers@4.2.0`，约 381 MB，`npm ci` 约 1.5 秒），
 然后校验「权重 + 运行时」两者都在位。
+
+## 在插件里直接用这个源（不用手工装）
+
+插件的「向量后端」选「插件自带 ONNX」后，**模型源（镜像地址）** 填：
+
+```
+https://github.com/huangzhixin0420/dsh-onnx-models/releases/download/v0.8.0
+```
+
+插件会下 `<presetId>.tar.gz`、解包、逐文件核对 SHA-256，然后原子发布到
+`<模型根目录>/<target>`。断点续传走 HTTP Range。
+
+⚠️ **bge-m3 在单独的 Release**（`v0.8.0-bge-m3`），要用它得把地址换成那一档。
 
 ## 仓库维护
 

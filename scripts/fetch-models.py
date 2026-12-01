@@ -75,6 +75,32 @@ def file_url(repo, revision, rel_path, mirror):
     return f"{mirror}/{repo}/resolve/{revision}/{quoted}"
 
 
+def _download_with_curl(curl, url, dest):
+    """用 curl 下载（快 9 倍）。返回已下载字节数。"""
+    result = subprocess.run(
+        [curl, "-fL", "--retry", "2", "--retry-delay", "2", "--connect-timeout", "20",
+         "-A", "dsh-onnx-mirror/1.0", "-o", str(dest), "-w", "%{size_download}", url],
+        capture_output=True, text=True, check=False,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(f"curl 退出码 {result.returncode}: {result.stderr.strip()[:300]}")
+    return int(result.stdout.strip() or 0)
+
+
+def _download_with_urllib(url, dest):
+    """urllib 兜底（没有 curl 时）。返回已下载字节数。"""
+    request = urllib.request.Request(url, headers={"User-Agent": "dsh-onnx-mirror/1.0"})
+    total = 0
+    with urllib.request.urlopen(request, timeout=120) as response, open(dest, "wb") as out:
+        while True:
+            chunk = response.read(1024 * 1024)
+            if not chunk:
+                break
+            out.write(chunk)
+            total += len(chunk)
+    return total
+
+
 def download_one(url, dest, expect_sha, expect_size, mirror, retries=3):
     """下载单文件并校验。已存在且校验通过则跳过。"""
     if dest.exists() and dest.stat().st_size == expect_size:
@@ -88,17 +114,14 @@ def download_one(url, dest, expect_sha, expect_size, mirror, retries=3):
     for attempt in range(1, retries + 1):
         tmp = dest.with_suffix(dest.suffix + ".part")
         try:
-            request = urllib.request.Request(url, headers={"User-Agent": "dsh-onnx-mirror/1.0"})
-            with urllib.request.urlopen(request, timeout=120) as response, open(tmp, "wb") as out:
-                total = 0
-                while True:
-                    chunk = response.read(1024 * 1024)
-                    if not chunk:
-                        break
-                    out.write(chunk)
-                    total += len(chunk)
-                    if total % (64 * 1024 * 1024) < 1024 * 1024:
-                        print(f"    {dest.name}: {human(total)} / {human(expect_size)}", flush=True)
+            # 用 curl 下，不走 urllib：
+            # 实测同一 URL，curl **6.2 MiB/s** vs urllib **0.66 MiB/s**（慢 9 倍）。
+            # urllib 的 TLS 分片与默认缓冲在大文件上是硬瓶颈。
+            curl = shutil.which("curl")
+            if curl is not None:
+                total = _download_with_curl(curl, url, tmp)
+            else:
+                total = _download_with_urllib(url, tmp)
             actual_size = tmp.stat().st_size
             if actual_size != expect_size:
                 raise ValueError(f"尺寸不符：{actual_size} != {expect_size}")
