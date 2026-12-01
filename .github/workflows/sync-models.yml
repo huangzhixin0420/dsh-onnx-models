@@ -36,6 +36,11 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: 校验两侧清单一致
+        run: |
+          git clone --depth 1 https://github.com/huangzhixin0420/dsh-tool-registry.git /tmp/plugin
+          python3 scripts/check-sync.py --plugin /tmp/plugin
+
       - name: 检查上游指纹（没变就跳过重打）
         id: fingerprint
         env:
