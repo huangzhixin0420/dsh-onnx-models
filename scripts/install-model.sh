@@ -105,9 +105,18 @@ fi
 
 # 3. 逐文件校验 SHA-256
 echo "    校验 SHA-256…"
-TARGET_NAME="$(python3 -c "import json;print(json.load(open('${STAGE}/manifest.json'))['presetId'])" 2>/dev/null)"
-if [ -z "$TARGET_NAME" ]; then
-  echo "❌ 包内 manifest.json 解析失败" >&2
+# 从包内 manifest 同时取 presetId 与 target：
+# - presetId：核对用户请求的模型
+# - target：插件加载时的目录名，**必须与插件 manifest 的 target 逐字一致**
+#   （插件按 <modelRoot>/<target> 找模型，名字差一点就找不到）
+read_manifest_field() {
+  python3 -c "import json,sys;print(json.load(open(sys.argv[1])).get(sys.argv[2],''))" \
+    "${STAGE}/manifest.json" "$1" 2>/dev/null
+}
+TARGET_NAME="$(read_manifest_field presetId)"
+TARGET_DIR="$(read_manifest_field target)"
+if [ -z "$TARGET_NAME" ] || [ -z "$TARGET_DIR" ]; then
+  echo "❌ 包内 manifest.json 解析失败（缺 presetId 或 target）" >&2
   exit 1
 fi
 # 用户要的 preset 与包里装的必须一致，否则装出来的东西名不副实。
@@ -115,7 +124,7 @@ if [ "$TARGET_NAME" != "$PRESET_ID" ]; then
   echo "❌ 包内模型是 ${TARGET_NAME}，与请求的 ${PRESET_ID} 不一致" >&2
   exit 1
 fi
-DEST="${INSTALL_DIR}/onnx-${TARGET_NAME#local-}"
+DEST="${INSTALL_DIR}/${TARGET_DIR}"
 
 if ! python3 - "${STAGE}/manifest.json" "${STAGE}/model" <<'PYEOF'
 import hashlib, json, sys

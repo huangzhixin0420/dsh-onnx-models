@@ -162,6 +162,9 @@ def package_model(preset_id, spec, work_dir):
         "model": spec["model"],
         "dimensions": spec["dimensions"],
         "pooling": spec["pooling"],
+        # target：插件加载时的目录名，**必须与插件 lib/onnx/model-manifest.js
+        # 的 target 逐字一致**（插件按 <modelRoot>/<target> 找模型）。
+        "target": spec["target"],
         "repo": spec["repo"],
         "revision": spec["revision"],
         "files": spec["files"],
